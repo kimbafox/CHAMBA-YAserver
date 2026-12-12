@@ -11,6 +11,7 @@ import pg from 'pg';
 import { OAuth2Client } from 'google-auth-library';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
+import { configureCloudinary } from './cloudinary_config.js';
 
 const { Pool } = pg;
 const {
@@ -18,9 +19,6 @@ const {
   JWT_SECRET,
   PORT = 3000,
   CORS_ORIGIN,
-  CLOUDINARY_CLOUD_NAME,
-  CLOUDINARY_API_KEY,
-  CLOUDINARY_API_SECRET,
   GOOGLE_CLIENT_ID,
   FIREBASE_SERVICE_ACCOUNT_JSON,
 } = process.env;
@@ -33,9 +31,7 @@ const pool = new Pool({ connectionString: DATABASE_URL });
 const app = express();
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 let firebaseMessaging = null;
-const cloudinaryEnabled = Boolean(
-  CLOUDINARY_CLOUD_NAME && CLOUDINARY_API_KEY && CLOUDINARY_API_SECRET,
-);
+const cloudinaryEnabled = configureCloudinary(cloudinary);
 const allowedOrigins = CORS_ORIGIN?.split(',').map((origin) => origin.trim()) ?? [];
 
 if (FIREBASE_SERVICE_ACCOUNT_JSON) {
@@ -50,12 +46,8 @@ if (FIREBASE_SERVICE_ACCOUNT_JSON) {
   }
 }
 
-if (cloudinaryEnabled) {
-  cloudinary.config({
-    cloud_name: CLOUDINARY_CLOUD_NAME,
-    api_key: CLOUDINARY_API_KEY,
-    api_secret: CLOUDINARY_API_SECRET,
-  });
+if (!cloudinaryEnabled) {
+  console.warn('Cloudinary no está configurado; la subida de imágenes estará deshabilitada.');
 }
 
 app.set('trust proxy', 1);
